@@ -119,12 +119,17 @@ canvas.anv.pk{height:clamp(280px,86vw,440px)}
 .cb1,.cb2,.cb3{display:flex;gap:8px;justify-content:center;align-items:center}.cb1 button{font-size:13px}.cb2{justify-content:space-between}.cb2 .anb,.cb2s{width:110px}
 #camsh{width:74px;height:74px;border-radius:50%;padding:0;border:4px solid #F4EFE6;background:radial-gradient(circle,#FBE7A8 0,#F0CF73 55%,#C99A34 100%);box-shadow:0 0 0 3px #0B0B0B inset}#camsh:disabled{opacity:.3}
 .cb3 button{flex:1;margin:0}#tph{margin-top:8px;background:linear-gradient(135deg,#FBE7A8,#F0CF73 40%,#C99A34);color:#0F0E0D;border-color:#C99A34;font-weight:700}
+.svl{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.svl button{flex:none;width:min(62vw,230px);text-align:left;padding:11px 13px;background:linear-gradient(180deg,#1E1C1B,#161412);border-color:#C99A34}
+.svl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Space Grotesk','Inter',sans-serif;font-size:16px;color:#FBE7A8}.svl small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
+.svb{margin:8px 0}.svb>button{width:100%;font-weight:600}.svb .sn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid #C99A34;border-radius:12px;padding:8px 12px;font-size:14px}.svb .sn b{flex:1;min-width:120px;color:#FBE7A8;overflow-wrap:anywhere}.svb .sn button{padding:7px 11px;font-size:13px}.svb .p{margin-top:8px}
+#upb p{margin:4px 0;font-size:14px}#upb .bar{height:6px;border-radius:3px;background:var(--bd);overflow:hidden;margin:10px 0 4px}#upb .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#C99A34,#F0CF73)}
 </style></head><body>
 <div id="nojs" class="c"><b>⚠️ Cette visionneuse bloque le JavaScript de l'appli.</b><p>C'est le cas de Chrome sur Android pour les fichiers ouverts depuis le téléphone. Ouvre l'appli en ligne dans Chrome :<br><a href="https://claude.ai/artifact/3yPMYKWJUhHGBQocS52X2f">claude.ai/artifact/3yPMYKWJUhHGBQocS52X2f</a></p></div>
 <script>document.getElementById('nojs').remove()</script>
 
 <section id="s1">
 <header class="brand"><svg class="logo" viewBox="0 0 100 100" role="img" aria-label="Icône Muscu maison : une haltère dorée devant une courbe de progression"><defs><clipPath id="mmz"><rect width="100" height="100" rx="22"/></clipPath><linearGradient id="mmbk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A2826"/><stop offset="1" stop-color="#0B0B0B"/></linearGradient><linearGradient id="mmgo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBE7A8"/><stop offset=".35" stop-color="#C99A34"/><stop offset=".6" stop-color="#F0CF73"/><stop offset="1" stop-color="#7D5A14"/></linearGradient><linearGradient id="mmcu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6C29A"/><stop offset=".35" stop-color="#C46F3F"/><stop offset=".6" stop-color="#E9A178"/><stop offset="1" stop-color="#7A3D1E"/></linearGradient><linearGradient id="mmgv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1C2"/><stop offset=".5" stop-color="#F0CF73"/><stop offset="1" stop-color="#C99A34"/></linearGradient></defs><g clip-path="url(#mmz)"><rect width="100" height="100" fill="url(#mmbk)"/><g stroke="#2E2B28" stroke-width=".6" stroke-dasharray="2 2.5"><line x1="0" y1="20" x2="100" y2="20"/><line x1="0" y1="35" x2="100" y2="35"/><line x1="0" y1="50" x2="100" y2="50"/><line x1="0" y1="65" x2="100" y2="65"/><line x1="0" y1="80" x2="100" y2="80"/></g><path d="M-4 84 L20 70 L34 76 L52 50 L66 58 L104 22" fill="none" stroke="url(#mmgo)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><g fill="url(#mmgo)" stroke="#111" stroke-width="1.4"><circle cx="20" cy="70" r="2.6"/><circle cx="34" cy="76" r="2.6"/><circle cx="52" cy="50" r="2.6"/><circle cx="66" cy="58" r="2.6"/></g><rect x="27" y="53" width="46" height="8" rx="3" fill="#0B0B0B"/><rect x="29" y="54.5" width="42" height="5" rx="2.5" fill="url(#mmgv)"/><rect x="13" y="38" width="10" height="38" rx="3" fill="url(#mmgo)" stroke="#0B0B0B" stroke-width="1.6"/><rect x="77" y="38" width="10" height="38" rx="3" fill="url(#mmgo)" stroke="#0B0B0B" stroke-width="1.6"/><rect x="22" y="44" width="7" height="26" rx="2.5" fill="url(#mmcu)" stroke="#0B0B0B" stroke-width="1.6"/><rect x="71" y="44" width="7" height="26" rx="2.5" fill="url(#mmcu)" stroke="#0B0B0B" stroke-width="1.6"/></g></svg><div><b>MUSCU <span>maison</span></b><small>Haltères · séances · progression</small></div></header>
+<div id="svl" hidden><h3>⭐ Mes séances</h3><div class="svl" id="svc"></div></div>
 <h1>Quels muscles ?</h1>
 <div class="opt k3" id="kd"><button data-k="muscle" class="on">Muscles</button><button data-k="velo">🚴 Vélo</button><button data-k="st">🧘 Étirements</button></div><p class="sub" id="s1t">Touche un muscle sur le mannequin. Glisse pour le tourner, pince pour zoomer.</p>
 <div class="bodies" id="bf"></div>
@@ -133,6 +138,8 @@ canvas.anv.pk{height:clamp(280px,86vw,440px)}
 <div class="mpal" id="mpal"></div>
 <button class="p" id="ok" disabled>Valider</button>
 <div class="row" style="margin-top:8px"><button id="b0">📅 Suivi</button><button id="b5">📸 Photos</button></div>
+<button id="bup" style="width:100%;margin-top:8px">🔄 Mise à jour</button>
+<div class="c" id="upb" hidden aria-live="polite"></div>
 <details id="cred"><summary>Crédits du mannequin 3D</summary><p class="sub" style="margin:8px 0 0">Corps, peau, yeux et sourcils : communauté MakeHuman, relief musculaire « Aksel » par Mindfront (CC0). Short : « Swimming trunks 01 » par Mindfront, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>, recoloré. Moteur 3D : three.js (MIT).</p></details>
 </section>
 
@@ -162,6 +169,7 @@ canvas.anv.pk{height:clamp(280px,86vw,440px)}
 <p class="sub" id="inf"></p>
 <button class="p" id="tab" hidden>▶ Lancer le tabata</button>
 <button id="rot" style="width:100%;margin-top:8px" hidden>🔀 Autres exercices</button>
+<div class="svb" id="svb"></div>
 <div class="phb" id="phb"></div>
 <div id="list"></div>
 <div class="phb" id="phe"></div>
@@ -5720,7 +5728,7 @@ $('#ok').onclick=()=>kind=='st'?gst():go(2);$('#go').onclick=()=>{ro=0;wsort=fal
  e.oninput=()=>{const v=Math.max(0,parseFloat(e.value)||0);if(k=='b')eq.b=v;else eq.n[k]=Math.floor(v);ls.s('eq',eq);eqInfo()}});eqInfo();
 $('#eqel').checked=eq.el!==false;$('#eqel').onchange=()=>{eq.el=$('#eqel').checked;ls.s('eq',eq)};$('#rot').onclick=()=>{ro++;gen()};let ro=0;
 function scard(x){return `<div class="c"><b>${x.n}</b><div class="rp">${side(x)?'30 s × 2 côtés':'30 s'}</div><p>${x.d}</p>${AN.has(x.n)?`<div class="anw" data-an="${x.n}"></div>`:''}<div class="bt"><a href="${url(x)}" target="_blank" rel="noopener">▶ Vidéo</a><button data-tg>🎬 Animation</button><button data-e="${x.n}">✎ Lien</button><button data-h="${x.n}">⏱ Timer</button></div></div>`}
-function gst(){let h='';list=[];sel.forEach(m=>{h+=`<h3>${M[m]}</h3>`;D.filter(x=>x.m=='st:'+m).forEach(x=>{list.push(x);h+=scard(x)})});$('#list').innerHTML=h;AN.scan($('#list'));$('#ttl').textContent='🧘 Étirements';$('#inf').textContent=list.length+' étirements · 30 s · muscles chauds, sans douleur, sans rebond';$('#tab').textContent='▶ Lancer les étirements';$('#tab').hidden=false;$('#rot').hidden=true;$('#dt').hidden=true;go(3)}
+function gst(keep){let h='';list=[];sel.forEach(m=>{h+=`<h3>${M[m]}</h3>`;D.filter(x=>x.m=='st:'+m).forEach(x=>{list.push(x);h+=scard(x)})});$('#list').innerHTML=h;AN.scan($('#list'));$('#ttl').textContent='🧘 Étirements';$('#inf').textContent=list.length+' étirements · 30 s · muscles chauds, sans douleur, sans rebond';$('#tab').textContent='▶ Lancer les étirements';$('#tab').hidden=false;$('#rot').hidden=true;$('#dt').hidden=true;svForm=false;if(!keep)svId=null;svbar();go(3)}
 let cur=[],stl=[];const AM={pec:'pecs',delt:'epaules',bic:'biceps',tri:'triceps',abs:'abdos',obl:'abdos',dos:'dos',trap:'dos',lomb:'lombaires',glu:'fessiers',quad:'cuisses',psoas:'cuisses',isch:'ischios',calf:'mollets'};
 // affiche la séance en cours (cur) : ordre optimal sauf en vélo, où l'ordre du circuit est gardé
 function show(){const l=L[lvl],t=mode=='tab',ci=mode=='circ';let h='';list=[];let pw=null;
@@ -5734,14 +5742,14 @@ order(cur).forEach(x=>{if(tier(x)!=tp){tp=tier(x);h+=`<h3>${TI[tp]}</h3>`}addc(x
 const wm=new Set();cur.forEach(x=>{if(M[x.m])wm.add(x.m);for(const k of (AN.A[x.n]||{}).m||[])if(AM[k])wm.add(AM[k])});
 stl=MO.filter(m=>wm.has(m)).flatMap(m=>D.filter(x=>x.m=='st:'+m));const sd=stl.flatMap(hold).reduce((a,x)=>a+x.d,0);
 if(stl.length)h+=`<h3>🧘 Retour au calme — étirements</h3><p class="sub">Muscles travaillés : ${MO.filter(m=>wm.has(m)).map(m=>M[m]).join(', ')}. 30 s par étirement, muscles chauds, sans à-coups.</p><button class="p" data-stg>▶ Lancer les étirements · ${stl.length} · ≈ ${Math.ceil(sd/60)} min</button>`+stl.map(scard).join('');
-$('#list').innerHTML=h;AN.scan($('#list'));const n=list.length;$('#inf').textContent=ci?`Circuit brûle-graisse · ${n} exos × ${l.cr} tours · ≈ ${Math.round(((60*n-20)*l.cr+90*(l.cr-1))/60)} min`:t?`Tabata · ${n} exercices`:`${l.s} séries × ${l.r} reps · repos ${l.rest} s`}
+$('#list').innerHTML=h;AN.scan($('#list'));const n=list.length;$('#inf').textContent=ci?`Circuit brûle-graisse · ${n} exos × ${l.cr} tours · ≈ ${Math.round(((60*n-20)*l.cr+90*(l.cr-1))/60)} min`:t?`Tabata · ${n} exercices`:`${l.s} séries × ${l.r} reps · repos ${l.rest} s`;svbar()}
 // remplace un exercice par le suivant du même muscle (ou du circuit vélo) qui n'est pas déjà dans la séance
 function swap(n){const x=cur.find(y=>y.n==n);if(!x)return;const pool=kind=='velo'?[...new Set([...V.map(v=>D.find(y=>y.n==v)),...D.filter(y=>y.m==x.m)])]:D.filter(y=>y.m==x.m&&(okEq(y)||y==x)),i=pool.indexOf(x),
 nx=[...pool.slice(i+1),...pool.slice(0,i)].find(y=>!cur.includes(y));if(!nx){toast('Pas d\'autre exercice disponible pour ce muscle.');return}
 cur[cur.indexOf(x)]=nx;show();const e=$('#list').querySelector(`[data-sw="${CSS.escape(nx.n)}"]`),c=e&&e.closest('.c');if(c){c.scrollIntoView({block:'center'});c.classList.add('fl')}}
-function gen(){if(!lvl){toast('Choisis d\'abord ton niveau.');$('#lv').scrollIntoView({block:'center'});return}
+function gen(pre){svForm=false;if(!pre)svId=null;if(!lvl){toast('Choisis d\'abord ton niveau.');$('#lv').scrollIntoView({block:'center'});return}
 const l=L[lvl],t=mode=='tab';cfg={w:+$('#tw').value||20,r:+$('#tr').value||0,n:+$('#tn2').value||1,p:+$('#tp2').value||0};
-cur=kind=='velo'?V.slice(0,[0,7,9,11][lvl]).map(n=>D.find(y=>y.n==n)):[...sel].flatMap(m=>{const E0=D.filter(x=>x.m==m&&okEq(x)),E=E0.filter(x=>isF(x.n)).concat(E0.filter(x=>!isF(x.n))),ne=mode=='circ'?Math.max(1,Math.min(l.ex,Math.floor(10/sel.size))):l.ex;
+cur=pre?pre:kind=='velo'?V.slice(0,[0,7,9,11][lvl]).map(n=>D.find(y=>y.n==n)):[...sel].flatMap(m=>{const E0=D.filter(x=>x.m==m&&okEq(x)),E=E0.filter(x=>isF(x.n)).concat(E0.filter(x=>!isF(x.n))),ne=mode=='circ'?Math.max(1,Math.min(l.ex,Math.floor(10/sel.size))):l.ex;
  if(eq.el!==false&&ne>1&&!E.slice(0,ne).some(isEl)){const b=E.find(x=>isEl(x)&&!isF(x.n));if(b){E.splice(E.indexOf(b),1);E.splice(ne-1,0,b)}}return E.slice(0,Math.min(ne,E.length)).map((_,i)=>E[(ro*ne+i)%E.length])});
 show();phbar();$('#ttl').textContent=(kind=='velo'?'🚴 Vélo · ':'')+l.n;
 $('#tab').hidden=mode=='reps';$('#rot').hidden=kind=='velo';$('#tab').textContent=mode=='circ'?'▶ Lancer le circuit':'▶ Lancer le tabata';$('#dt').hidden=false;
@@ -5881,7 +5889,46 @@ $('#psl').onclick=e=>{const b=e.target.closest('button');if(b){P5.sid=b.dataset.
 $('#pref').onclick=()=>{if(P5.ref)confirm2($('#pref'),()=>photo('ref'));else photo('ref')};
 $('#pdel').onclick=()=>confirm2($('#pdel'),()=>{const id=P5.sid;PH.del(id).then(()=>{if(ls.g('psess','')==id)ls.s('psess','');toast('Séance supprimée.');P5.sid=null;renderPh();phbar()})});
 $('#b5').onclick=()=>openPhotos(null);$('#b6').onclick=()=>go(1);
+// ---------- séances préférées : enregistrées avec leurs exercices, leur niveau et leur mode ----------
+let svs=ls.g('seances',[]),svId=null,svForm=false;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),MD={reps:'Répétitions',tab:'Tabata',circ:'Circuit'};
+const svNow=()=>({k:kind,m:[...sel],l:lvl,mo:mode,c:Object.assign({},cfg),x:kind=='st'?[]:cur.map(x=>x.n)}),
+ svKey=o=>JSON.stringify([o.k,o.m,o.k=='st'?0:o.l,o.k=='st'?0:o.mo,o.k=='st'||o.mo!='tab'?0:[o.c.w,o.c.r,o.c.n,o.c.p],o.x]),
+ svSub=o=>o.k=='st'?'🧘 Étirements · '+o.m.map(m=>M[m]).join(', '):(o.k=='velo'?'🚴 Vélo':o.m.map(m=>M[m]).join(', '))+' · '+o.x.length+' exos · '+(MD[o.mo]||''),
+ svName=()=>{const b=kind=='velo'?'Vélo':(kind=='st'?'Étirements ':'')+[...sel].map(m=>M[m]).slice(0,3).join(' + ');let n=b,i=2;while(svs.some(o=>o.n==n))n=b+' '+i++;return n};
+function svSave(){try{localStorage.setItem('seances',JSON.stringify(svs));return true}catch(e){toast('Impossible d\'enregistrer : mémoire du téléphone pleine.');return false}}
+function svList(){$('#svl').hidden=!svs.length;$('#svc').innerHTML=svs.map(o=>`<button data-so="${o.id}"><b>${esc(o.n)}</b><small>${esc(svSub(o))}</small></button>`).join('')}
+function svbar(){const o=svs.find(q=>q.id==svId),b=$('#svb');
+ if(svForm){b.innerHTML=`<label for="svn">Nom de la séance</label><div class="er"><input id="svn" maxlength="40" value="${esc(svForm=='ren'&&o?o.n:svName())}"><button data-sv="ok">Enregistrer</button></div>`;return}
+ if(!o){b.innerHTML='<button data-sv="new">⭐ Sauvegarder cette séance</button>';return}
+ const ch=svKey(o)!=svKey(svNow());b.innerHTML=`<div class="sn"><b>⭐ ${esc(o.n)}</b><button data-sv="ren">✏️ Renommer</button><button data-sv="del">🗑 Supprimer</button></div>`+(ch?'<button class="p" data-sv="upd">💾 Enregistrer les changements</button><button data-sv="new" style="margin-top:8px">⭐ Sauvegarder comme nouvelle séance</button>':'')}
+function svOk(){const v=$('#svn').value.trim();if(!v){toast('Donne un nom à la séance.');$('#svn').focus();return}
+ const o=svs.find(q=>q.id==svId),av=JSON.stringify(svs);if(svForm=='ren'&&o)o.n=v;else{const id='q'+Date.now();svs.unshift(Object.assign({id:id,n:v,t:Date.now()},svNow()));svId=id}
+ if(!svSave()){svs=JSON.parse(av);return}toast(svForm=='ren'?'Séance renommée':'⭐ Séance enregistrée : retrouve-la sur l\'accueil');svForm=false;svbar();svList()}
+$('#svb').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(!b)return;const a=b.dataset.sv,o=svs.find(q=>q.id==svId);
+ if(a=='ok')svOk();else if(a=='new'||a=='ren'){svForm=a;svbar();$('#svn').focus();$('#svn').select()}
+ else if(a=='upd'&&o){Object.assign(o,svNow());if(svSave())toast('Changements enregistrés');svbar();svList()}
+ else if(a=='del')confirm2(b,()=>{svs=svs.filter(q=>q.id!=svId);svId=null;svSave();svbar();svList();toast('Séance supprimée des favorites')})});
+$('#svb').addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='svn')svOk()});
+function svOpen(id){const o=svs.find(q=>q.id==id);if(!o)return;const xs=o.x.map(n=>D.find(y=>y.n==n)).filter(Boolean);if(o.k!='st'&&!xs.length){toast('Les exercices de cette séance n\'existent plus.');return}
+ $('#kd').querySelector('[data-k="'+o.k+'"]').click();sel.clear();o.m.forEach(m=>{if(M[m])sel.add(m)});paint();svId=id;svForm=false;if(o.k=='st'){gst(true);return}
+ lvl=o.l;document.querySelectorAll('#lv button').forEach(x=>x.classList.toggle('on',+x.dataset.l==lvl));$('#md').querySelector('[data-m="'+o.mo+'"]').click();
+ const c=o.c||{};[['#tw','w'],['#tr','r'],['#tn2','n'],['#tp2','p']].forEach(([i,k])=>{if(c[k]!=null)$(i).value=c[k]});ro=0;wsort=false;gen(xs);if(xs.length<o.x.length)toast('Un exercice de cette séance n\'existe plus.')}
+$('#svc').onclick=e=>{const b=e.target.closest('[data-so]');if(b)svOpen(b.dataset.so)};
+svList();
+// ---------- mise à jour : l'appli Android télécharge elle-même la nouvelle version (données conservées) ----------
+const upb=(h)=>{$('#upb').innerHTML=h;$('#upb').hidden=false};let upd=null;
+try{if(window.Maj)$('#bup').textContent='🔄 Mise à jour · version 1.'+Maj.version()}catch(e){}
+$('#bup').onclick=()=>{if(!window.Maj){upb('<b>Version web</b><p>Elle est toujours à jour : recharge simplement la page pour avoir la dernière version.</p>');return}upb('<p>Recherche d\'une nouvelle version…</p>');$('#bup').disabled=true;Maj.verifier()};
+window.majInfo=j=>{$('#bup').disabled=false;upd=j;if(!j||j.erreur){upb('<b>Vérification impossible</b><p>'+esc(j&&j.erreur||'')+'</p><p>Vérifie ta connexion Internet, puis réessaie.</p>');return}
+ if(j.v<=Maj.version()){upb('<b>✓ Tu as la dernière version</b><p>Version 1.'+(+Maj.version())+'</p>');return}
+ const t='<b>Nouvelle version 1.'+(+j.v)+'</b>'+(j.notes?'<p>'+esc(j.notes)+'</p>':'');
+ upb(j.natif>Maj.natif()?t+'<p>Cette version demande de réinstaller l\'APK. Avant de désinstaller l\'appli actuelle, note que ses photos et son suivi seraient effacés.</p><button class="p" data-up="apk">Télécharger l\'APK</button>':t+'<p>Tes photos, ton suivi et tes séances sont conservés.</p><button class="p" data-up="go">Installer · '+(j.taille/1e6).toFixed(1).replace('.',',')+' Mo</button>')};
+window.majPct=p=>{const i=$('#upb .bar i');if(i)i.style.width=p+'%'};
+window.majFini=e=>{$('#bup').disabled=false;upb('<b>Mise à jour non installée</b><p>'+esc(e)+'</p><p>Ta version actuelle n\'a pas changé.</p>')};
+$('#upb').onclick=e=>{const b=e.target.closest('[data-up]');if(!b||!upd)return;if(b.dataset.up=='apk'){Maj.apk();return}$('#bup').disabled=true;upb('<b>Téléchargement…</b><div class="bar"><i></i></div><p>L\'appli se rouvrira toute seule.</p>');Maj.installer()};
 window.appBack=()=>{if(!$('#cam').hidden){camClose();return true}if(AN.closeInsp&&AN.closeInsp())return true;if(!$('#tm').hidden){$('#cl').click();return true}const cur=['s1','s2','s3','s4'].find(id=>!$('#'+id).hidden);
  if(cur=='s3'){if(kind=='st')go(1);else go(2);return true}if(cur=='s2'||cur=='s4'){go(1);return true}if(!$('#s5').hidden){go(1);return true}return false};
 $('#cl').onclick=()=>{clearInterval(iv);$('#tm').hidden=true;$('#twd').hidden=true;AN.stop($("#ta"));aK=null};
+try{window.Maj&&Maj.pret()}catch(e){}
 </script></body></html>

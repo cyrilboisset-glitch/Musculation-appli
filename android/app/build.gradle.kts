@@ -7,7 +7,8 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "fr.cyril.muscumaison"
+        // « 2 » : s'installe à côté des versions 1.11 et antérieures (signées avec des clés différentes) sans effacer leurs données
+        applicationId = "fr.cyril.muscumaison2"
         minSdk = 24
         targetSdk = 34
         // Le workflow passe le numéro de build GitHub pour que chaque APK remplace le précédent.

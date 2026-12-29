@@ -50,6 +50,15 @@ jobs:
           mkdir -p apk
           cp android/app/build/outputs/apk/release/app-release.apk apk/MuscuMaison.apk
 
+      - name: Annoncer la version au bouton « Mise à jour »
+        run: |
+          jq -n --argjson v "$GITHUB_RUN_NUMBER" --arg date "$(date -u +%F)" \
+            --arg html "https://raw.githubusercontent.com/cyrilboisset-glitch/Musculation-appli/$GITHUB_SHA/Muscu_maison.html" \
+            --arg sha256 "$(sha256sum Muscu_maison.html | cut -d' ' -f1)" --argjson taille "$(stat -c %s Muscu_maison.html)" \
+            --argjson natif "$(grep -oP 'int NATIF = \K[0-9]+' android/app/src/main/java/fr/cyril/muscumaison/MainActivity.java)" \
+            --arg notes "$(git log -1 --format=%s)" '{$v,$date,$html,$sha256,$taille,$natif,$notes}' > apk/version.json
+          cat apk/version.json
+
       - uses: actions/upload-artifact@v4
         with:
           name: MuscuMaison-apk
@@ -59,7 +68,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apk/MuscuMaison.apk
+          git add apk/MuscuMaison.apk apk/version.json
           git commit -m "APK Android v1.${{ github.run_number }}" || exit 0
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"

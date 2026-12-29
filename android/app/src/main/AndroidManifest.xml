@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Bouton « Mise à jour » : téléchargement de la nouvelle version depuis GitHub -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Photos de progression (avant / après séance), prises dans l'appli -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
