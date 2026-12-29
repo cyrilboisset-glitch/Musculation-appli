@@ -170,85 +170,174 @@ function setWorld(st,name,q){const b=st.B.bones[st.B.BY[name]],p=b.parent;p.upda
 function local(st,name,q){st.B.bones[st.B.BY[name]].quaternion.copy(q)}
 const ID=new T.Quaternion();
 
+// ---------- cinématique 3D : appuis verrouillés, colonne articulée, omoplates, regard, transfert du poids ----------
+const DG=Math.PI/180,YY=V3(0,1,0);
+// réglages par exercice : st demi-écart des pieds, to ouverture des pieds (°), sp courbure du dos, ch haltère contre la poitrine,
+// lean [penché °, recul du bassin] selon la descente, rest main libre posée sur la cuisse, bf haltère avancé, gz regard vers l'avant
+const FX={'Squat gobelet':{st:15,to:17,ch:1},'Squat altères':{st:14,to:14},'Squat élastique':{st:16,to:14},'Squat sur chaise':{st:15,to:12},'Squat sumo':{st:30,to:36,bf:9},'Squat isométrique':{st:13,to:8},
+ 'Soulevé de terre altères':{st:13,to:10},'Soulevé de terre roumain':{st:11,to:6},'Good morning':{st:13,to:8,ch:1},'Fente latérale':{to:12,ch:1,lean:[30,15]},'Pas latéraux élastique':{to:4,lean:[20,8,.4]},
+ 'Crunch':{sp:'floor'},'Crunch lesté':{sp:'floor',ch:2},'Superman':{sp:'floor'},'Cobra':{sp:'floor',gz:.7},'Flexion latérale':{sp:'side',head:1},"Posture de l'enfant":{sp:42},'Genoux poitrine':{sp:26},'Figure 4':{sp:8},
+ 'Étirement ischios assis':{sp:26},'Curl concentré':{sp:20,rest:'A',st:21},'Kickback':{rest:'A'},'Développé Arnold':{sc:0},'Rotations externes':{sc:0},'Cuban press':{sc:0},'Étirement trapèzes':{sc:0},
+ 'Hip thrust':{st:14,to:12},'Pont fessier':{st:12,to:8},'Pont fessier élastique':{st:14,to:10},'Mollets debout':{st:10,to:5},'Écartés au sol':{bent:1,to:6},'Écartés altères':{bent:1,to:6},'Kickback élastique':{hh:1},'Mollets une jambe':{wall:1},'Étirement mollet au mur':{wall:1},'Étirement fléchisseurs de hanche':{hk:'L'}};
+const rot=(ax,a)=>new T.Quaternion().setFromAxisAngle(ax,a);
+function ik2(S,W,a,b,pole){const d=W.clone().sub(S),lim=a+b-1.3,d0=d.length(),D=Math.max(Math.abs(a-b)+2,d0<lim?d0:a+b-1.3*Math.exp(-(d0-lim)/1.3)-.01);d.normalize();const x=(a*a-b*b+D*D)/(2*D),h=Math.sqrt(Math.max(0,a*a-x*x));
+ let q=perp(pole,d);if(q.length()<1e-3)q=perp(V3(0,0,1),d);q.normalize();return{E:S.clone().addScaledVector(d,x).addScaledVector(q,h),W:S.clone().addScaledVector(d,D)}}
+// surfaces d'appui : [dessus, z min, z max, demi-largeur]
+function tops(X){if(X.tp)return X.tp;const o=[];(X.pr||[]).forEach(q=>{if(q.c=='mat')o.push([2.5,q.x0,q.x1]);if(q.c=='matt')o.push([2.5,q.x0,q.x1]);if(q.c=='bed'||q.c=='bedt')o.push([q.h||48,q.x0,q.x1]);if(q.c=='chair')o.push([46,q.x,q.x+40]);if(q.c=='chairf')o.push([46,-12,28])});return X.tp=o}
+const topAt=(X,z,m)=>tops(X).reduce((a,q)=>z>q[1]-(m||0)&&z<q[2]+(m||0)&&q[0]>a?q[0]:a,0);
+const topS=(X,z)=>tops(X).reduce((a,q)=>Math.max(a,q[0]*ss(-5,3,Math.min(z-q[1],q[2]-z))),0);
+// points de la peau du dos, du ventre, des fesses et de la tête : contact exact avec le tapis ou le banc
+function skinPts(st){if(st.sk)return st.sk;const g=st.B.mesh.geometry,ix=g.attributes.skinIndex,o=[],ok={};['root','pelvis.L','pelvis.R','spine05','spine04','spine03','spine02','spine01','head','upperleg01.L','upperleg01.R'].forEach(n=>{ok[st.B.BY[n]]=1});
+ for(let i=0;i<ix.count;i+=1){if(!ok[ix.getX(i)])continue;const nz=g.attributes.normal.getZ(i);if(Math.abs(nz)>.72&&(i*7919)%23==0)o.push(i)}return st.sk=o}
+// posture constante sur tout le cycle : debout, sur le dos ou sur le ventre ; genoux et mains qui portent le corps
+function kind(X,name){if(X.kd)return X.kd;const kd={lie:false,sup:false,kn:{},hd:{}};if(!X.p)return kd;let mn=1,fy=0;const N=24,pr=(X.pr||[]).some(q=>/^(mat|matt|bed|bedt)$/.test(q.c));
+ for(let i=0;i<N;i++){const Q=AN.pose3(X,X.T*i/N).Q,h=cv(Q.p.hp),u=cv(Q.p.nb).sub(h).normalize(),f=cv(Q.lat).cross(u);mn=Math.min(mn,Math.abs(u.y));fy+=f.y/N;
+  for(const k of'lL'){const q=cv(Q.p[k+'k']),a=cv(Q.p[k+'a']),t=topAt(X,q.z,12);if(f.y<-.45&&Math.abs(q.y-t-4)<6&&Math.abs(a.y-q.y)<16&&h.y>t+25)kd.kn[k]=t}
+  for(const k of'aA'){const w=cv(Q.p[k+'w']),e=cv(Q.p[k+'e']),t=topAt(X,w.z,10);if(f.y<-.45&&w.clone().sub(e).normalize().y<-.8&&Math.abs(w.y-t)<11&&h.y>t+25)kd.hd[k]=t}}
+ kd.lie=pr&&mn<.35&&!/ischios assis/.test(name||'');kd.sup=kd.lie&&fy>.2;kd.pro=kd.lie&&fy<-.2;return X.kd=kd}
 const top0=X=>(X.pr||[]).some(q=>q.c=='mat'||q.c=='matt');
-// pose complète à partir des points 3D du moteur
-function applyPose(st,X,r){const Q=r.Q,p={},I=st.I;for(const k in Q.p)p[k]=cv(Q.p[k]);
- if(top0(X)&&Math.abs(p.nb.y-p.hp.y)<34)for(const k of'aA')for(const[n,m]of[['e',5.5],['w',5.5],['h',5]])if(p[k+n].y<m)p[k+n].y=m;
- const B=st.B;B.bones.forEach(b=>b.quaternion.identity());
- const up=p.nb.clone().sub(p.hp).normalize(),lat=cv(Q.lat).normalize(),fwd=up.clone().cross(lat).normalize().negate();
- // tronc : légère répartition dans la colonne pour un dos naturel
- const qT=frameQ(I.trunkUp,V3(1,0,0),up,lat);
- const root=B.bones[0];root.quaternion.copy(qT);root.position.copy(p.hp.clone().sub(I.hipc.clone().sub(I.rootH).applyQuaternion(qT)));
- // tête
- const hu=cv(Q.hu).normalize(),fc=cv(Q.face).normalize(),qH=frameQ(V3(0,1,0),V3(0,0,1),hu,fc);
+function applyPose(st,X,r){const Q=r.Q,p={},I=st.I,B=st.B,F=FX[st.name]||{},P=r.P,Bd=X.db||{};for(const k in Q.p)p[k]=cv(Q.p[k]);
+ if(!st.len){const H=n=>{const b=META.bones[B.BY[n]].h;return V3(b[0],b[1],b[2])},d=(a,b)=>H(a).distanceTo(H(b));st.len={ua:d('upperarm01.L','lowerarm01.L'),fa:d('lowerarm01.L','wrist.L'),th:d('upperleg01.L','lowerleg01.L'),sh:d('lowerleg01.L','foot.L'),ft:d('foot.L','toe1-1.L')};
+  for(const s of'LR'){const i=I[s],e=i.hd.clone().cross(i.kn).dot(i.pn);i.e=e<0?-1:1;i.g=i.grip.clone().sub(i.wr)}}
+ const LN=st.len,wp=n=>B.bones[B.BY[n]].getWorldPosition(new T.Vector3());
+ B.bones.forEach(b=>b.quaternion.identity());
+ let up=p.nb.clone().sub(p.hp).normalize();const lat=cv(Q.lat).normalize(),face=X.md=='f';
+ const hip=p.hp.clone();
+ // bassin qui recule et buste qui s'incline pendant la descente (mouvements dessinés de face)
+ if(F.lean){const d=Math.max(F.lean[2]||0,Math.min(1,(91-hip.y)/30));up.applyAxisAngle(V3(1,0,0),F.lean[0]*DG*d);hip.z-=F.lean[1]*d}
+ let fwd=lat.clone().cross(up).normalize();
+ const kd=kind(X,st.name),lying=kd.lie,supine=kd.sup,prone=kd.pro,hold=Bd.h=='aA'?'aA':Bd.h=='a'?'a':Bd.h=='A'?'A':Bd.h=='c'||Bd.h=='hip'?'aA':'';
+ // bras d'appui
+ const sup={};let top=topAt(X,p.nb.z,12);
+ for(const k of'aA'){const w=p[k+'w'],e=p[k+'e'],fd=w.clone().sub(e).normalize(),tw=topAt(X,w.z,10);if(hold.indexOf(k)>=0&&Bd.h!='hip')continue;
+  if(kd.hd[k]!=null&&!/^Cobra|enfant/.test(st.name||''))sup[k]=['h',kd.hd[k],1-ss(5,24,w.y-kd.hd[k]-2.5)];else if(/^Planche/.test(st.name||'')&&e.y<topAt(X,e.z,10)+10)sup[k]=['e',topAt(X,e.z,10)];
+  else if(/^Dips/.test(st.name||''))sup[k]=['d',46];else if(/^Cobra|enfant/.test(st.name||''))sup[k]=['p',2.5]}
+ const sk=Object.keys(sup)[0],quad=sk&&(sup[sk][0]=='h'||sup[sk][0]=='e')&&prone;
+ const knee=k=>kd.kn[k]!=null?kd.kn[k]:null;
+ if(quad){const kt=knee('l')!=null?knee('l'):knee('L');hip.y=kt!=null?kt+5.2+LN.th*.985:hip.y+3;const sT=sup[sk][1]+(sup[sk][0]=='h'?4.4+(LN.ua+LN.fa)*.982:3.9+LN.ua*.985),n=Math.max(-.5,Math.min(.5,(sT+1.5-hip.y)/45)),z=Math.sign(up.z)||1;up=V3(up.x,n,z*Math.sqrt(1-n*n)).normalize();fwd=lat.clone().cross(up).normalize()}
+ else if(!lying)hip.y+=3.1;
+ // colonne : la courbure est répartie du bassin aux épaules
+ const qT=frameQ(I.trunkUp,V3(1,0,0),up,lat);let cs=0,cl=0;
+ if(F.sp=='floor'){const a=Math.asin(Math.max(-1,Math.min(1,up.y)));cs=Math.max(-78*DG,Math.min(78*DG,(fwd.y>0?2:-2)*Math.max(0,a)))}else if(F.sp=='side')cl=2.3*Math.atan2(up.x,up.y);else if(F.sp)cs=F.sp*DG*(lying||st.name=='Curl concentré'||/ischios assis/.test(st.name)?1:0);
+ const qA=t=>rot(lat,cs*(t-.5)).multiply(rot(fwd,-cl*(t-.5))).multiply(qT);
+ const root=B.bones[0],q0=qA(0);root.quaternion.copy(q0);const put=()=>{root.position.copy(hip).sub(I.hipc.clone().sub(I.rootH).applyQuaternion(q0));root.updateMatrixWorld(true)};put();
+ ['spine05','spine04','spine03','spine02','spine01'].forEach((n,i)=>setWorld(st,n,qA((i+1)/5)));const qC=qA(1),cUp=I.trunkUp.clone().applyQuaternion(qC),cF=V3(0,0,1).applyQuaternion(qC),cL=V3(1,0,0).applyQuaternion(qC);
+ // tête : le regard compense l'inclinaison du buste
+ {const dq=qC.clone().multiply(qT.clone().invert()),hu=cv(Q.hu).normalize().applyQuaternion(dq),fc=cv(Q.face).normalize().applyQuaternion(dq);let qH=frameQ(YY,V3(0,0,1),hu,fc);
+  const g=F.gz!=null?F.gz:lying?(prone&&quad?.22:0):.55;if(g){const yaw=V3(fc.x,0,fc.z).length()>.1?V3(fc.x,0,fc.z):V3(up.x,0,up.z);if(yaw.length()>.05)qH.slerp(frameQ(YY,V3(0,0,1),YY,yaw.normalize()),g)}
+  setWorld(st,'neck01',qC.clone().slerp(qH,.35));setWorld(st,'neck03',qC.clone().slerp(qH,.75));setWorld(st,'head',qH)}
  root.updateMatrixWorld(true);
- setWorld(st,'neck01',qT.clone().slerp(qH,.35));setWorld(st,'neck03',qT.clone().slerp(qH,.75));setWorld(st,'head',qH);
+ // corps posé sur le tapis ou le banc
+ if((supine||prone||F.sp=='floor')&&!quad&&(supine||p.hp.y<topAt(X,p.hp.z,5)+22)){let c=1e9;skinPts(st).forEach(i=>{B.mesh.getVertexPosition(i,tmpV);c=Math.min(c,tmpV.y-topS(X,tmpV.z))});hip.y-=c+.5;put()}
  // jambes
- for(const[s,k]of[['L','l'],['R','L']]){const i=I[s],h=p[k+'h'],kn=p[k+'k'],an=p[k+'a'],to=p[k+'t'];
-  const th=kn.clone().sub(h).normalize(),sh=an.clone().sub(kn).normalize();
-  let hin=th.clone().cross(sh);const bend=hin.length();const hfb=perp(lat,th).normalize(),wb=ss(.05,.25,bend);
-  hin=bend>.01?hin.normalize().multiplyScalar(wb).add(hfb.multiplyScalar(1-wb)).normalize():hfb;
-  setWorld(st,'upperleg01.'+s,frameQ(i.thA,V3(1,0,0),th,hin));
-  setWorld(st,'lowerleg01.'+s,frameQ(i.sh_,V3(1,0,0),sh,perp(hin,sh)));
-  let ft=to?to.clone().sub(an).normalize():fwd.clone();
-  if((k=='l'?r.P.f:r.P.F)==null&&Q.p[k+'a'][1]>-12){const hz=V3(ft.x,0,ft.z);if(hz.length()>.2)ft=hz.normalize().multiplyScalar(.97).add(V3(0,-.24,0)).normalize()}setWorld(st,'foot.'+s,frameQ(i.ft,V3(1,0,0),ft,perp(hin,ft)))}
- // bras + mains + haltères
- const Bd=X.db||{},hold=Bd.h=='aA'?'aA':Bd.h=='a'?'a':Bd.h=='A'?'A':Bd.h=='c'?'aA':'';
- const sup=/^Curl(?! marteau| Zottman| croisé)/.test(st.name||'');
- const axes={},flats=[];
- for(const[s,k]of[['L','a'],['R','A']]){const i=I[s],sg=s=='L'?1:-1,sh=p[k+'s'],el=p[k+'e'],wr=p[k+'w'],hd=p[k+'h'];
-  const ua=el.clone().sub(sh).normalize(),fa=wr.clone().sub(el).normalize();
-  // pli du coude
-  let bd=perp(fa,ua);const bl=bd.length();
-  let fb=perp(fwd,ua);if(fb.length()<.35)fb=perp(up,ua);fb.normalize();
-  bd=bl>.02?bd.normalize():fb.clone();const wb=ss(.1,.4,bl);const bend=bd.multiplyScalar(wb).add(fb.multiplyScalar(1-wb)).normalize();
-  const hin=ua.clone().cross(bend).normalize();
-  // clavicule : monte quand le bras passe au-dessus de l'horizontale
-  const elev=Math.max(0,ua.dot(up)+.15);setWorld(st,'clavicle.'+s,new T.Quaternion().setFromAxisAngle(fwd,sg*elev*.22).multiply(qT));
-  setWorld(st,'upperarm01.'+s,frameQ(i.ua,i.hin0,ua,hin));
-  const qFa=frameQ(i.fa,i.hin0,fa,perp(hin,fa).length()>.05?perp(hin,fa):perp(fb,fa));
-  // orientation de la main : axe des jointures = axe de l'haltère
-  let hdir=hd.clone().sub(wr).normalize();const kn0=i.kn.clone().applyQuaternion(qFa),holds=hold.indexOf(k)>=0;
-  let kt=perp(kn0,hdir).normalize(),flat=false;
-  if(!holds&&fa.y<-.8&&Math.abs(up.y)<.62){const wy=wr.y,tops=[0];(X.pr||[]).forEach(q=>{if(q.c=='bed')tops.push(q.h||48);if(q.c=='chair')tops.push(46)});
-   if(tops.some(t=>Math.abs(wy-t)<11)){flat=true;flats.push([s,Math.max(...tops.filter(t=>Math.abs(wy-t)<11))]);hdir=V3(up.x,0,up.z).normalize();kt=V3(0,1,0).cross(hdir).normalize().multiplyScalar(-sg);const pd=hdir.clone().cross(kt);if(pd.dot(V3(0,-1,0))*(i.hd.clone().cross(i.kn).dot(i.pn))<0)kt.negate();hdir.y=-.10;hdir.normalize()}}
-  if(holds){let a;const J=Q.J,fan=J[(Bd.h=='c'?'a':k)+'f'],w=Bd.h=='c'?(Bd.w!=null?Bd.w:1):((k=='A'?r.P.W:r.P.w)!=null?(k=='A'?r.P.W:r.P.w):(Bd.w!=null?Bd.w:0));
-   const dr=x=>[Math.sin(x*Math.PI/180),Math.cos(x*Math.PI/180)];
-   if(Bd.o=='a')a=cv(Q.mv(dr(fan)));else if(Bd.o=='t')a=up.clone();else{const ax=cv(Q.ax),m=cv(Q.mv(dr(fan+90)));a=ax.multiplyScalar(1-w).add(m.multiplyScalar(w))}
-   a.normalize();axes[k]=a.clone();
-   let at=perp(a,hdir);if(at.length()>.2){at.normalize();
-    if(w<.5&&Bd.o!='t'&&Bd.o!='a'){const wantLat=sup?sg:-sg;if(at.dot(lat)*wantLat<0)at.negate()}else if(at.dot(kt)<0)at.negate();
-    kt=at}}
-  // torsion de l'avant-bras répartie (radius/cubitus) puis poignet
-  const tw=Math.atan2(kn0.clone().cross(kt).dot(fa),kn0.dot(kt));
-  setWorld(st,'lowerarm01.'+s,new T.Quaternion().setFromAxisAngle(fa,tw*.3).multiply(qFa));
-  setWorld(st,'lowerarm02.'+s,new T.Quaternion().setFromAxisAngle(fa,tw*.7).multiply(qFa));
-  setWorld(st,'wrist.'+s,frameQ(i.hd,i.kn,hdir,kt));
-  // doigts : prise fermée sur la poignée, ou main relâchée
-  const cl=holds?[1.05,1.25,.85]:flat?[-.06,.04,.02]:[.25,.35,.2];
-  for(let f=2;f<=5;f++){const b0=META.bones[st.B.BY['finger'+f+'-1.'+s]],fd=V3(b0.t[0]-b0.h[0],b0.t[1]-b0.h[1],b0.t[2]-b0.h[2]).normalize(),ax=fd.clone().cross(i.pn).normalize();
-   for(let j=1;j<=3;j++)local(st,'finger'+f+'-'+j+'.'+s,new T.Quaternion().setFromAxisAngle(ax,cl[j-1]*(1+(f-3)*.06)))}
-  {const b0=META.bones[st.B.BY['finger1-2.'+s]],fd=V3(b0.t[0]-b0.h[0],b0.t[1]-b0.h[1],b0.t[2]-b0.h[2]).normalize(),ax=fd.clone().cross(i.pn).normalize();
-   local(st,'finger1-2.'+s,new T.Quaternion().setFromAxisAngle(ax,holds?.55:.15));local(st,'finger1-3.'+s,new T.Quaternion().setFromAxisAngle(ax,holds?.6:.15))}}
+ const L=LN.th+LN.sh,legs=[],to=(F.to!=null?F.to:9)*DG;
+ for(const[s,k,sg]of[['L','l',1],['R','L',-1]]){const a=p[k+'a'],t=p[k+'t'],kn=p[k+'k'],h=p[k+'h'],fE=t.clone().sub(a).normalize(),pf=k=='l'?P.f:P.F;
+  const steep=pf!=null&&pf>0&&pf<=90&&!lying;let w=0,tp=0;[[0,-1e4,1e4]].concat(tops(X)).forEach(q=>{const d=steep?t.y-q[0]:a.y-4-q[0],v=(steep?1-ss(3.5,10,Math.abs(d)):prone?0:1-ss(2.2,9,Math.abs(d)))*ss(-4,5,Math.min(a.z-q[1],q[2]-a.z));if(v>w+(q[0]<5&&q[0]>0?-.02:0)){w=v;tp=q[0]}});if(supine)w*=ss(5,16,kn.y-a.y);
+  legs.push({s,k,sg,a,t,kn,h,tp,fE,steep,w,x:face?a.x+sg*1.3:sg*Math.max(X.z&&X.z.a?X.z.a:0,F.st||10.6)+(X.z&&(X.z[k+'a']!=null)?X.z[k+'a']-sg*10.6:0)})}
+ const pl=legs.map(l=>l.w);
+ // le poids passe sur la jambe d'appui
+ if(!lying&&!face&&Math.abs(pl[0]-pl[1])>.02&&!tops(X).some(q=>q[0]==46&&q[1]<p.hp.z&&q[2]>p.hp.z-5))hip.x+=(pl[0]-pl[1])*5.2;
+ put();
+ const target=l=>{const H=wp('upperleg01.'+l.s);
+  if(F.bent){const z=Math.sign(up.z)*-1,ft=V3(Math.sin(to)*l.sg,-.27,z*Math.cos(to)).normalize();return{H,A:V3(l.sg*13,topAt(X,H.z+z*40,30)+7.1,H.z+z*44),ft,bend:0}}
+  const fr=H.clone().add(l.a.clone().sub(l.h));let ft=l.fE.clone(),A=fr,bend=0;
+  if(l.w>0){const od=V3(Math.sin(to)*l.sg,0,Math.cos(to));if(l.steep){const y=Math.min(-.25,l.fE.y),f=od.clone().multiplyScalar(Math.sqrt(1-y*y)).add(V3(0,y,0)).normalize(),g=V3(l.x,l.tp+2.9,l.t.z-1.2).addScaledVector(f,-LN.ft);A=fr.lerp(g,l.w);ft=ft.lerp(f,l.w).normalize();bend=l.w>.5?1:0}
+   else{const f=V3(od.x,-.27,od.z).normalize(),g=V3(l.x,l.tp+7.1,l.a.z);A=fr.lerp(g,l.w);ft=ft.lerp(f,l.w).normalize()}}
+  return{H,A,ft,bend}};
+ // bassin abaissé si une jambe d'appui serait trop courte
+ if(!lying||supine)for(let n=0;n<1;n++){let d=0;legs.forEach(l=>{if(l.w<.05)return;const t=target(l),v=t.A.clone().sub(t.H),hz=Math.hypot(v.x,v.z),need=Math.sqrt(Math.max(0,(L-.9)*(L-.9)-hz*hz)),x=(t.H.y-t.A.y)-need;d=Math.max(d,(x>18?x:.8*Math.log(1+Math.exp(x/.8)))*ss(.1,.85,l.w))});if(d>0&&!supine){hip.y-=d;put()}}
+ for(const l of legs){const i=I[l.s],kt=quad||prone?knee(l.k):null;let H=wp('upperleg01.'+l.s),K,A,ft;
+  if(kt!=null){K=V3(l.sg*(X.z&&X.z.k||9.5),kt+5.2,l.kn.z);const w=1-ss(0,15,Math.abs(l.kn.y-kt-6));const dk=l.kn.clone().sub(l.h).normalize();K=H.clone().addScaledVector(dk.lerp(K.sub(H).normalize(),w).normalize(),LN.th);
+   const sd=l.a.clone().sub(l.kn).normalize();sd.y=(kt+4.6-K.y)/LN.sh*w+sd.y*(1-w);sd.normalize();A=K.clone().addScaledVector(sd,LN.sh);ft=l.fE}
+  else{const t=target(l);let kf=l.kn.clone().sub(l.h.clone().lerp(l.a,.5));const ax=t.A.clone().sub(t.H).normalize();kf=perp(kf,ax);const b=ss(1.2,6,kf.length()),fb=ax.clone().cross(lat).normalize();
+   if(F.bent)kf=YY.clone();else if(face)kf=fb.clone().addScaledVector(lat,l.sg*Math.tan(Math.min(.9,to+.05)));else{kf.normalize();kf=kf.multiplyScalar(b).add(fb.multiplyScalar(1-b)).addScaledVector(lat,l.sg*(.08+(Math.tan(Math.min(.8,to))-.08)*ss(0,.6,l.w))*(X.z&&X.z.lk&&l.k=='l'?0:1));if(X.z&&X.z.lk&&l.k=='l')kf=l.kn.clone().sub(l.h.clone().lerp(l.a,.5))}
+   const q=ik2(t.H,t.A,LN.th,LN.sh,kf);K=q.E;A=q.W;ft=t.ft;l.bend=t.bend;l.kf=kf}
+  const th=K.clone().sub(H).normalize(),sh=A.clone().sub(K).normalize(),fk=perp(th.clone().cross(lat),th).normalize(),kf=l.kf?perp(l.kf,th).normalize():fk;
+  const hin=kf.clone().cross(th).normalize();setWorld(st,'upperleg01.'+l.s,frameQ(i.thA,V3(1,0,0),th,hin));setWorld(st,'lowerleg01.'+l.s,frameQ(i.sh_,V3(1,0,0),sh,perp(hin,sh)));
+  const fw=ss(.05,.6,l.w),fh=perp(hin,ft).normalize().multiplyScalar(1-fw).add(YY.clone().cross(V3(ft.x,0,ft.z)).normalize().multiplyScalar(fw)).normalize();setWorld(st,'foot.'+l.s,frameQ(i.ft,V3(1,0,0),ft,fh));
+  if(l.steep&&l.w>.05){const od=V3(ft.x,-.2,ft.z).normalize();setWorld(st,'toe1-1.'+l.s,frameQ(i.ft,V3(1,0,0),od,fh))}}
  root.updateMatrixWorld(true);
- // pieds au sol quand le moteur les pose au sol
- const grounded=Math.max(Q.p.la[1],Q.p.La[1])>-14&&Math.min(Q.p.la[1],Q.p.La[1])>-30;
- if(grounded){let mn=1e9;st.soles.forEach(o=>{tmpV.copy(o.o).applyMatrix4(o.b.matrixWorld);mn=Math.min(mn,tmpV.y)});root.position.y-=mn;root.updateMatrixWorld(true)}
- // à quatre pattes : genoux et paumes posés sur la surface (décalage puis bascule autour des genoux)
- if(flats.length){const top=flats[0][1]+(top0(X)&&flats[0][1]==0?2.5:0),W=n=>st.B.bones[st.B.BY[n]].getWorldPosition(new T.Vector3()),kL=W('lowerleg01.L'),kR=W('lowerleg01.R'),kn=kL.y<kR.y?kL:kR;
-  if(Math.abs(kn.y-top)<16){const dy=top+5.2-kn.y;root.position.y+=dy;kn.y+=dy;const w=V3(0,0,0);flats.forEach(f=>w.add(W('wrist.'+f[0])));w.multiplyScalar(1/flats.length);const dr=V3(up.x,0,up.z).normalize(),h=w.clone().sub(kn).dot(dr),v=w.y-kn.y,an=Math.atan2(v,h)-Math.asin(Math.max(-1,Math.min(1,(top+3.9-kn.y)/Math.hypot(h,v)))),ax=V3(0,1,0).cross(dr).normalize(),q=new T.Quaternion().setFromAxisAngle(ax,an);
-   root.position.sub(kn).applyQuaternion(q).add(kn);root.quaternion.premultiply(q)}
-  else{const w=W('wrist.'+flats[0][0]);root.position.y+=top+3.9-w.y}root.updateMatrixWorld(true)}
- else if(top0(X)&&Math.abs(up.y)<.75){let c=1e9;for(const[n,r]of[['lowerarm01',4],['wrist',3],['lowerleg01',5.4],['foot',5.2],['toe1-1',2.4]])for(const s of'LR')c=Math.min(c,st.B.bones[st.B.BY[n+'.'+s]].getWorldPosition(tmpV).y-r);
-  for(const[n,r]of[['root',7.2],['spine02',11.5],['head',7.5]])c=Math.min(c,st.B.bones[st.B.BY[n]].getWorldPosition(tmpV).y-r);c-=2.5;if(Math.abs(c)<75){root.position.y-=c;root.updateMatrixWorld(true)}}
- // haltères dans les mains
- const grip=s=>{const b=st.B.bones[st.B.BY['wrist.'+s]],h=META.bones[st.B.BY['wrist.'+s]].h,g=st.I[s].grip;return V3(g.x-h[0],g.y-h[1],g.z-h[2]).applyMatrix4(b.matrixWorld)};
- const yax=V3(0,1,0);
- st.db[0].visible=st.db[1].visible=false;
- if(Bd.h=='c'){const c=grip('L').add(grip('R')).multiplyScalar(.5),a=axes.a||up;st.db[0].visible=true;st.db[0].position.copy(c).addScaledVector(a,-6);st.db[0].quaternion.setFromUnitVectors(yax,a)}
- else{[['L','a',0],['R','A',1]].forEach(([s,k,n])=>{if(hold.indexOf(k)<0)return;const b=st.B.bones[st.B.BY['wrist.'+s]];b.getWorldQuaternion(tmpQ);
-  const a=st.I[s].kn.clone().applyQuaternion(tmpQ).normalize();st.db[n].visible=true;st.db[n].position.copy(grip(s));st.db[n].quaternion.setFromUnitVectors(yax,a)})}}
+ // omoplates : montent avec le bras (rythme scapulaire), se serrent au tirage, s'écartent en poussant
+ const arms=[];
+ for(const[s,k,sg]of[['L','a',1],['R','A',-1]]){const ua=p[k+'e'].clone().sub(p[k+'s']).normalize(),fa=p[k+'w'].clone().sub(p[k+'e']).normalize();
+  const dq=qC.clone().multiply(qT.clone().invert());if(!sup[k]){ua.applyQuaternion(dq);fa.applyQuaternion(dq)}
+  if(face&&F.sc!==0&&!X.nf){const q=.24*Math.abs(ua.dot(cL));ua.addScaledVector(cF,q).normalize();fa.addScaledVector(cF,.2*Math.abs(fa.dot(cL))*ss(.3,.8,Math.abs(fa.dot(cL)))).normalize()}
+  const el=Math.acos(Math.max(-1,Math.min(1,-ua.dot(cUp))))/DG,ff=ua.dot(cF),e=(P.e||0);
+  const upA=Math.max(0,el-35)/145*.62+Math.max(-.1,Math.min(.55,e/15)),pro=(ff>0?.16*ff*ss(40,95,el):.42*ff)*ss(8,30,el);
+  setWorld(st,'clavicle.'+s,rot(cF,sg*upA).multiply(rot(cUp,-sg*pro)).multiply(qC));arms.push({s,k,sg,ua,fa,holds:hold.indexOf(k)>=0&&Bd.h!='hip'})}
+ root.updateMatrixWorld(true);
+ const supi=/^Curl(?! marteau| Zottman| croisé)/.test(st.name||''),dr=x=>[Math.sin(x*DG),Math.cos(x*DG)],ktFor=(i,pn,hd)=>pn.clone().cross(hd).multiplyScalar(i.e).normalize();
+ arms.forEach(a=>{a.S=wp('upperarm01.'+a.s);a.E=a.S.clone().addScaledVector(a.ua,LN.ua);a.W=a.E.clone().addScaledVector(a.fa,LN.fa);a.hd=p[a.k+'h'].clone().sub(p[a.k+'w']).normalize();if(!sup[a.k])a.hd.applyQuaternion(qC.clone().multiply(qT.clone().invert()))});
+ // haltère tenue à deux mains
+ let bell=null;
+ if(Bd.h=='c'||Bd.h=='hip'){const nk=wp('neck01');let ax,C;
+  if(Bd.h=='hip'){ax=lat.clone();C=hip.clone().addScaledVector(V3(0,0,1).applyQuaternion(q0),17).addScaledVector(V3(0,1,0).applyQuaternion(q0),4)}
+  else{const fan=Q.J.af,w=Bd.w!=null?Bd.w:1;ax=Bd.o=='a'?cv(Q.mv(dr(fan))):Bd.o=='t'?cUp.clone():cv(Q.ax).multiplyScalar(1-w).add(cv(Q.mv(dr(fan+90))).multiplyScalar(w));ax.normalize();
+   C=arms[0].W.clone().add(arms[1].W).multiplyScalar(.5).addScaledVector(arms[0].fa.clone().add(arms[1].fa).normalize(),7);
+   if(F.ch==1)C=nk.clone().addScaledVector(cUp,-20).addScaledVector(cF,17.5);if(F.ch==2){C=nk.clone().addScaledVector(cUp,-21).addScaledVector(cF,19);ax=cL.clone()}
+   if(F.bf){C.addScaledVector(V3(0,0,1),F.bf);ax=YY.clone()}}
+  bell={C,ax};
+  arms.forEach(a=>{const i=I[a.s];let hd,kt,G;
+   if(F.ch==1){hd=cUp.clone().multiplyScalar(.9).addScaledVector(cL,-a.sg*.32).addScaledVector(cF,.12).normalize();kt=ktFor(i,perp(cL.clone().multiplyScalar(-a.sg),hd).normalize(),hd);G=C.clone().addScaledVector(ax,3.4).addScaledVector(cL,a.sg*4.6)}
+   else{G=C.clone().addScaledVector(Bd.o=='t'||Bd.o=='a'?cL:ax,a.sg*(Bd.o=='t'||Bd.o=='a'?2.6:4.6));hd=G.clone().sub(a.S).normalize().lerp(a.fa,.5).normalize();const pn=perp(Bd.o?cL.clone().multiplyScalar(-a.sg):Bd.h=='hip'||F.ch==2?cF.clone().negate():a.fa.clone().cross(cL),hd).normalize();kt=perp(ax,hd);kt=kt.length()>.4?kt.normalize():ktFor(i,pn,hd);const pt=ktFor(i,pn,hd);if(Bd.o=='a')kt=pt;else if(kt.dot(pt)<0)kt.negate()}
+   const qH=frameQ(i.hd,i.kn,hd,kt);a.W=G.clone().sub(i.g.clone().applyQuaternion(qH));a.hd=hd;a.kt=kt;a.ik=perp(a.E.clone().sub(a.S.clone().lerp(a.W,.5)),a.W.clone().sub(a.S).normalize()).addScaledVector(cL,a.sg*(F.ch?3:2));if(F.ch==1)a.ik=cUp.clone().multiplyScalar(-1).addScaledVector(cL,a.sg*.35).addScaledVector(cF,.1);a.grip=1})}
+ const nat=a=>{const d=a.W.clone().sub(a.S).normalize(),v=perp(a.E.clone().sub(a.S.clone().lerp(a.W,.5)),d);return v.length()>.4?v.normalize():perp(a.ua.clone().cross(cL).negate(),d).normalize()};
+ arms.forEach(a=>{const i=I[a.s],z=sup[a.k],fl=V3(up.x,0,up.z).normalize();
+  if(z){a.sup=1;const t=z[1];
+   if(z[0]=='h'){a.W.lerp(V3(a.sg*20.5,t+4.4,a.S.z+3*Math.sign(up.z)),z[2]);a.ik=fl.clone().multiplyScalar(-1).addScaledVector(lat,a.sg*.6);a.h2=fl.clone().addScaledVector(lat,a.sg*.08);a.flat=z[2]}
+   else if(z[0]=='p'){a.W=V3(a.sg*(/enfant/.test(st.name)?17:23),t+4.2,p[a.k+'w'].z);a.ik=YY.clone().multiplyScalar(.4).addScaledVector(lat,a.sg);a.hd=V3(0,0,1);a.flat=1}
+   else if(z[0]=='d'){a.W=V3(a.sg*21,t+4.4,p[a.k+'w'].z+1);a.ik=V3(0,.1,-1);a.hd=V3(0,0,1);a.flat=1}
+   else{if(prone){a.E=V3(a.sg*18.5,t+3.9,a.S.z+1);a.W=a.E.clone().add(V3(-a.sg*7,.3,Math.sign(up.z)*24));a.hd=V3(-a.sg*.25,0,1).normalize();a.flat=1}else{a.E=a.S.clone().add(V3(0,-LN.ua,0));a.W=a.E.clone().add(V3(0,.2,24));a.hd=V3(0,0,1);a.flat=1}}}
+  // main libre posée : au sol quand on est allongé, sur la cuisse sinon
+  else if(F.rest==a.k){const K=wp('lowerleg01.'+a.s),H=wp('upperleg01.'+a.s),d=K.clone().sub(H).normalize(),n=perp(st.name=='Kickback'?V3(0,.3,1):YY,d).normalize();a.W=K.clone().addScaledVector(d,-13).addScaledVector(n,10.5);a.ik=lat.clone().multiplyScalar(a.sg).addScaledVector(V3(0,0,1),-.6);a.hd=d.clone().addScaledVector(lat,-a.sg*.35).normalize();a.pn=n.clone().negate()}
+  else if(supine&&!a.holds&&!a.grip&&a.ua.dot(cUp)<.2){const t=topAt(X,a.W.z,20)||2.5,w=(1-ss(9,30,a.W.y-t))*ss(.2,.55,-a.ua.dot(cUp));if(w>0){a.W.y+=(t+4-a.W.y)*w;a.W.x+=(a.sg*Math.max(27,Math.abs(a.W.x))-a.W.x)*w;a.ik=nat(a).multiplyScalar(1-w).addScaledVector(lat.clone().multiplyScalar(a.sg).addScaledVector(YY,.25),w*w);a.h2=perp(a.fa,YY).normalize();a.flat=w}}
+  else if(top0(X)&&lying&&!a.grip&&!a.holds){const m=topAt(X,a.W.z,60)+4.2;if(a.E.y<m||a.W.y<m){a.W.y=Math.max(a.W.y,m);a.ik=YY.clone().addScaledVector(lat,a.sg*.8);if(prone){a.flat=1;a.hd=perp(a.fa,YY).normalize()}}}
+  if(F.wall&&!a.holds&&a.W.z>a.S.z+14){a.hd=YY.clone().addScaledVector(lat,-a.sg*.12).normalize();a.pn=V3(0,0,1);a.W.z-=2;a.ik=YY.clone().multiplyScalar(-1).addScaledVector(lat,a.sg*.5)}
+  if(F.hk){const K=wp('lowerleg01.'+F.hk);a.W=K.clone().add(V3(a.sg*5.5,10.5,-9));a.ik=lat.clone().multiplyScalar(a.sg).add(V3(0,0,-.8));a.hd=V3(-a.sg*.35,-.25,1).normalize();a.pn=V3(0,-1,0)}
+  if(F.hh){a.W=hip.clone().addScaledVector(lat,a.sg*20).addScaledVector(up,9).addScaledVector(fwd,1);a.ik=lat.clone().multiplyScalar(a.sg).addScaledVector(fwd,-.9);a.hd=fwd.clone().addScaledVector(lat,-a.sg*.55).addScaledVector(up,-.35).normalize();a.pn=lat.clone().multiplyScalar(-a.sg)}
+  if(F.head&&a.k=='A'){const hdp=wp('head');a.W=hdp.clone().addScaledVector(cL,a.sg*8.5).addScaledVector(cUp,5).addScaledVector(cF,-7);a.ik=cL.clone().multiplyScalar(a.sg).addScaledVector(cUp,.35);a.hd=cUp.clone().multiplyScalar(.75).addScaledVector(cL,-a.sg*.6).addScaledVector(cF,-.25).normalize();a.pn=cL.clone().multiplyScalar(-a.sg)}
+  if(a.ik){const q=ik2(a.S,a.W,LN.ua,LN.fa,a.ik);a.E=q.E;a.W=q.W}
+  if(a.ik||a.sup){a.ua=a.E.clone().sub(a.S).normalize();a.fa=a.W.clone().sub(a.E).normalize()}
+  const ua=a.ua,fa=a.fa;let bd=perp(fa,ua);const bl=bd.length();const fb=perp(ua.clone().cross(cL).addScaledVector(cF,ss(.55,.95,Math.abs(ua.dot(cL)))),ua).normalize();
+  bd=bl>.02?bd.normalize():fb.clone();const wb=ss(.05,.2,bl),bend=bd.multiplyScalar(wb).add(fb.clone().multiplyScalar(1-wb)).normalize(),hin=ua.clone().cross(bend).normalize();
+  setWorld(st,'upperarm01.'+a.s,frameQ(i.ua,i.hin0,ua,hin));const qFa=frameQ(i.fa,i.hin0,fa,perp(hin,fa).length()>.05?perp(hin,fa):perp(fb,fa));
+  let hdir=a.hd.clone(),kn0=i.kn.clone().applyQuaternion(qFa),kt=perp(kn0,hdir).normalize();
+  let q2=null;if(a.flat){const h2=(a.h2||hdir).clone();h2.y=-.10;h2.normalize();q2=frameQ(i.hd,i.kn,h2,ktFor(i,perp(V3(0,-1,0),h2).normalize(),h2))}
+  if(a.kt)kt=a.kt;else if(a.pn)kt=ktFor(i,perp(a.pn,hdir).normalize(),hdir);
+  else if(a.holds){const w=(a.k=='A'?P.W:P.w)!=null?(a.k=='A'?P.W:P.w):Bd.w!=null?Bd.w:0,fan=Q.J[a.k+'f'];let ax;const L0=cL.clone().multiplyScalar(a.sg*(supi?1:-1));
+   if(X.nf)ax=cUp.clone();else if(face)ax=L0.multiplyScalar(w).addScaledVector(cF,1-w);else ax=L0.multiplyScalar(Bd.o=='a'?0:1-w).add(cv(Q.mv(dr(fan+90))).applyQuaternion(qC.clone().multiply(qT.clone().invert())).multiplyScalar(Bd.o=='a'?1:w));
+   ax.normalize();const at=perp(ax,hdir),aw=ss(.12,.45,at.length());kt=kt.multiplyScalar(1-aw).addScaledVector(at.normalize(),aw);if(kt.length()<.05)kt=at;kt=perp(kt,hdir).normalize();
+   const turn=st.name=='Curl Zottman'?(r.i==0?1-ss(0,.25,r.u)*1:r.i==1&&X.p.length>2?ss(0,1,r.u):1)*0+(X.p.length>2?(r.i==0?ss(.25,0,r.u):r.i==1?ss(0,1,r.u):1):(r.i==0?1-ss(0,.3,r.u):ss(0,.3,r.u))):st.name=='Développé Arnold'?ss(.15,.75,ua.dot(cL)*a.sg):null;
+   if(turn!=null)kt.applyAxisAngle(hdir,-a.sg*Math.PI*(1-turn))}
+  let qw=frameQ(i.hd,i.kn,hdir,kt);if(q2)qw=qw.slerp(q2,a.flat);const kw=perp(i.kn.clone().applyQuaternion(qw),fa).normalize(),kz=perp(kn0,fa).normalize(),tw=Math.atan2(kz.clone().cross(kw).dot(fa),kz.dot(kw));setWorld(st,'lowerarm01.'+a.s,rot(fa,tw*.3).multiply(qFa));setWorld(st,'lowerarm02.'+a.s,rot(fa,tw*.7).multiply(qFa));setWorld(st,'wrist.'+a.s,qw);
+  const g=a.holds||a.grip,cl=F.ch==1?[.55,.75,.5]:g?[1.05,1.25,.85]:a.flat?[.28-.34*a.flat,.4-.36*a.flat,.25-.23*a.flat]:a.pn?[.18,.22,.15]:[.28,.4,.25];
+  for(let f=2;f<=5;f++){const b0=META.bones[B.BY['finger'+f+'-1.'+a.s]],fd=V3(b0.t[0]-b0.h[0],b0.t[1]-b0.h[1],b0.t[2]-b0.h[2]).normalize(),ax=fd.clone().cross(i.pn).normalize();for(let j=1;j<=3;j++)local(st,'finger'+f+'-'+j+'.'+a.s,rot(ax,cl[j-1]*(1+(f-3)*.07)))}
+  {const b0=META.bones[B.BY['finger1-2.'+a.s]],fd=V3(b0.t[0]-b0.h[0],b0.t[1]-b0.h[1],b0.t[2]-b0.h[2]).normalize(),ax=fd.clone().cross(i.pn).normalize();local(st,'finger1-2.'+a.s,rot(ax,g?.55:.15));local(st,'finger1-3.'+a.s,rot(ax,g?.6:.15))}});
+ root.updateMatrixWorld(true);
+ // haltères
+ st.db[0].visible=st.db[1].visible=false;const put2=(d,c,a)=>{d.visible=true;d.position.copy(c);d.quaternion.setFromUnitVectors(YY,a)};
+ if(bell)put2(st.db[0],bell.C,bell.ax);
+ else if(Bd.h=='ft'){const a=wp('foot.L').add(wp('foot.R')).multiplyScalar(.5),t=wp('toe1-1.L').add(wp('toe1-1.R')).multiplyScalar(.5),sd=wp('lowerleg01.L').add(wp('lowerleg01.R')).multiplyScalar(.5).sub(a).normalize();put2(st.db[0],a.lerp(t,.55).addScaledVector(sd,2),sd)}
+ else arms.forEach((a,n)=>{if(!a.holds)return;const i=I[a.s],b=B.bones[B.BY['wrist.'+a.s]];b.getWorldQuaternion(tmpQ);put2(st.db[n],i.g.clone().applyMatrix4(b.matrixWorld),i.kn.clone().applyQuaternion(tmpQ).normalize())})}
 
+
+// ---------- cycle précalculé et lissé : aucun à-coup, lecture fluide à toutes les vitesses ----------
+const BKF=30,BKB=()=>META.bones.map((b,i)=>i).filter(i=>!/^(finger|metacarpal)/.test(META.bones[i].n));
+function bakeStep(st,X,ms){let b=X.bk;const nb=META.bones.length;if(!b)b=X.bk={n:Math.max(8,Math.round(X.T*BKF)),i:0,ok:false,nm:st.name};if(b.ok)return true;if(!b.q){b.q=new Float32Array(b.n*nb*4);b.p=new Float32Array(b.n*3);b.d=new Float32Array(b.n*14)}
+ const t0=performance.now();while(b.i<b.n&&performance.now()-t0<ms){applyPose(st,X,AN.pose3(X,X.T*b.i/b.n));for(let k=0;k<nb;k++){const q=st.B.bones[k].quaternion,o=(b.i*nb+k)*4;let s=1;if(b.i){const w=o-nb*4;if(q.x*b.q[w]+q.y*b.q[w+1]+q.z*b.q[w+2]+q.w*b.q[w+3]<0)s=-1}b.q[o]=q.x*s;b.q[o+1]=q.y*s;b.q[o+2]=q.z*s;b.q[o+3]=q.w*s}
+  st.B.bones[0].position.toArray(b.p,b.i*3);const c=X.db&&(X.db.h=='c'||X.db.h=='hip'||X.db.h=='ft');if(c){st.db[0].position.toArray(b.d,b.i*14);st.db[0].quaternion.toArray(b.d,b.i*14+3)}b.c=c;b.i++}
+ if(b.i<b.n)return false;
+ // lissage circulaire (~55 ms), bouclage compris
+ const g=[-4,-3,-2,-1,0,1,2,3,4].map(x=>Math.exp(-x*x/(2*1.7*1.7))),sm=(A,w,quat)=>{const R=new Float32Array(A.length),W=A.length/b.n;for(let i=0;i<b.n;i++)for(let k=0;k<W;k+=w){let tw=0;const o=i*W+k,a=[0,0,0,0];for(let j=-4;j<=4;j++){const m=((i+j)%b.n+b.n)%b.n*W+k;let s=g[j+4],dt=0;if(quat){for(let e=0;e<4;e++)dt+=A[o+e]*A[m+e];if(dt<0)s=-s}for(let e=0;e<w;e++)a[e]+=A[m+e]*s;tw+=Math.abs(s)}let l=tw;if(quat)l=Math.hypot(a[0],a[1],a[2],a[3])||1;for(let e=0;e<w;e++)R[o+e]=a[e]/l}return R};
+ b.q=sm(b.q,4,true);b.p=sm(b.p,3);if(b.c){const D=new Float32Array(b.n*3),E=new Float32Array(b.n*4);for(let i=0;i<b.n;i++){for(let e=0;e<3;e++)D[i*3+e]=b.d[i*14+e];for(let e=0;e<4;e++)E[i*4+e]=b.d[i*14+3+e]}b.dp=sm(D,3);b.dq=sm(E,4,true)}b.d=null;b.ok=true;return true}
+const qa=new T.Quaternion(),qb=new T.Quaternion();
+function playPose(st,X,t){const b=X.bk,nb=META.bones.length,x=(((t%X.T)+X.T)%X.T)/X.T*b.n,i=Math.floor(x)%b.n,j=(i+1)%b.n,u=x-Math.floor(x),B=st.B.bones;
+ for(let k=0;k<nb;k++){qa.fromArray(b.q,(i*nb+k)*4);qb.fromArray(b.q,(j*nb+k)*4);B[k].quaternion.copy(qa.slerp(qb,u))}
+ for(let e=0;e<3;e++)B[0].position.setComponent(e,b.p[i*3+e]*(1-u)+b.p[j*3+e]*u);B[0].updateMatrixWorld(true);
+ st.db[0].visible=st.db[1].visible=false;const Bd=X.db||{};
+ if(b.c){st.db[0].visible=true;for(let e=0;e<3;e++)st.db[0].position.setComponent(e,b.dp[i*3+e]*(1-u)+b.dp[j*3+e]*u);st.db[0].quaternion.fromArray(b.dq,i*4).slerp(qb.fromArray(b.dq,j*4),u)}
+ else['L','R'].forEach((s,n)=>{if((Bd.h||'').indexOf('aA'[n])<0)return;const w=B[st.B.BY['wrist.'+s]],I=st.I[s];w.getWorldQuaternion(tmpQ);st.db[n].visible=true;st.db[n].position.copy(I.g).applyMatrix4(w.matrixWorld);st.db[n].quaternion.setFromUnitVectors(YY,I.kn.clone().applyQuaternion(tmpQ).normalize())})}
+function setPose(st,X,r,t){if(bakeStep(st,X,X.bk&&X.bk.i?7:12))playPose(st,X,t);else applyPose(st,X,r)}
 // ---------- moteur de rendu partagé : un seul contexte WebGL, recopié dans le canevas de chaque lecteur ----------
 let ST=null,FAIL=false;
 // ---------- studio photo : grandes boîtes à lumière (reflets doux sur la peau), fond sans horizon ----------
@@ -327,11 +416,11 @@ function bandPose(st,X){const m=st.band;if(!X||!X.el){m.visible=false;return}con
  pos.needsUpdate=true;nor.needsUpdate=true;m.visible=true}
 const PKM={cuisses:['quad','psoas'],ischios:['isch'],dos:['dos','trap'],pecs:['pec'],abdos:['abs','obl'],fessiers:['glu'],lombaires:['lomb'],mollets:['calf'],biceps:['bic'],triceps:['tri'],epaules:['delt']};
 const ok=()=>{if(ST)return true;if(FAIL)return false;try{const t=document.createElement('canvas');if(!(t.getContext('webgl2')||t.getContext('webgl'))){FAIL=true;return false}ST=Stage();return true}catch(e){FAIL=true;window.console&&console.warn('3D indisponible',e);return false}};
-window.R3={ok,st:()=>ST,
+window.R3={ok,st:()=>ST,pose:(X,t,raw)=>{if(raw)applyPose(ST,X,AN.pose3(X,t));else{while(!bakeStep(ST,X,1e4));playPose(ST,X,t)}},
  // un lecteur d'exercice : pose du moteur r, vue V
  draw(p,V,r){const st=ST,X=p.X;speed(st,p);const inf=info(st,X);const s=blit(st,V,p);if(!s)return;
   if(st.props!==inf.props){if(st.props)st.props.visible=false;inf.props.visible=true;st.props=inf.props}
-  st.name=p.name;applyPose(st,X,r);bulge(st);bandPose(st,X);setMask(U.uP,X.m);setMask(U.uS,X.m2);setMask(U.uF,[]);U.uGlow.value=r.ef;U.uShow.value=p.ang?1:0;U.uTime.value=performance.now()/1000;
+  st.name=p.name;setPose(st,X,r,p.t);bulge(st);bandPose(st,X);setMask(U.uP,X.m);setMask(U.uS,X.m2);setMask(U.uF,[]);U.uGlow.value=r.ef;U.uShow.value=p.ang?1:0;U.uTime.value=performance.now()/1000;
   scene(st,!!p.tr3);place(st,inf.c);aim(st,V,inf.c,inf.rad,s.asp,V.pitch>50?0:inf.hy,inf.hw);inf.props.children.forEach(o=>{if(o.name=='wall'){const w=(st.cam.position.z-o.position.z)*(inf.c.z-o.position.z)<0,m=o.material;m.transparent=w;m.depthWrite=!w;m.opacity=w?.13:1;o.castShadow=!w}});st.R.render(st.S,st.cam);out(st,V,s,p.mir);
   const n=AN.vname?AN.vname(V.yaw,V.pitch):'';if(V.cap&&V.cn!==n){V.cn=n;V.cap.textContent=n}V.dirty=false},
  // mannequin de choix des muscles

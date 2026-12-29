@@ -24,3 +24,12 @@ Packs : <https://static.makehumancommunity.org/assets/assetpacks.html>
 
 `real3.js` contient les matériaux (lumière diffusée sous la peau, pores, muscles qui s'allument et se contractent), le studio,
 les poses (à partir de `AN.pose3`), les appuis au sol et la qualité adaptative. Sans WebGL, l'appli revient au mannequin vectoriel.
+
+## Mouvements
+
+`real3.js` part des positions clés de l'appli (`AN.pose3`) puis recalcule le corps en 3D : pieds, genoux et mains verrouillés sur leurs appuis
+(cinématique inverse), colonne articulée, omoplates, regard, transfert du poids. Chaque cycle est précalculé à 30 images/s, lissé et bouclé
+(`bakeStep`, `playPose`). Les réglages propres à un exercice sont dans la table `FX`.
+
+`node mesure_mouvements.js <Muscu_maison.html> 0 1` liste les exercices avec un à-coup, une rotation brusque ou un pied d'appui qui glisse
+(ajouter `raw` pour mesurer avant lissage).
