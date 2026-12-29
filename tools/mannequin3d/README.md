@@ -1,15 +1,26 @@
 # Mannequin 3D réaliste
 
-Le corps 3D de l'appli vient de **MakeHuman** (maillage de base, squelette, poids et morphologies, licence **CC0**).
-Le rendu utilise **three.js** r170 (licence MIT, notice conservée dans le bundle).
+Corps **MakeHuman** (CC0) avec peau photographique, relief musculaire, yeux, sourcils, cils, cheveux courts et short en tissu,
+rendu par **three.js** r170 (MIT). Un seul contexte WebGL est partagé par toutes les animations de l'appli.
 
-- `build_body.py` : applique les morphologies (homme athlétique ~1,71 m), simplifie le squelette, calcule les poids,
-  les masques musculaires (pec, abs, obl, dos, trap, lomb, glu, delt, bic, tri, fa, quad, isch, psoas, calf + short)
-  et les teintes (sourcils, lèvres, cheveux). Sortie : `body.json` + `body.bin`.
-  Données d'entrée attendues dans `/tmp/claude-0/mh` : `3dobjs_base.obj`, `rigs_default.mhskel`,
-  `rigs_default_weights.mhw` (dépôt makehumancommunity/makehuman) et `targets.npz` (paquet PyPI makehuman 1.3.2).
-- `entry.js` : sous-ensemble de three.js, compilé avec `esbuild entry.js --bundle --minify --format=iife --target=es2018`.
-- `real3.js` : pilote le squelette avec les poses du moteur de l'appli (AN.pose3), un seul contexte WebGL partagé.
-- `patch_app.py` : insère le tout dans `Muscu_maison.html` (s'applique sur la version sans 3D).
+| Élément | Source | Licence |
+|---|---|---|
+| Maillage, squelette, poids | dépôt GitHub `makehumancommunity/makehuman` | CC0 |
+| Morphologies (`targets.npz`) | paquet PyPI `makehuman` 1.3.2 | CC0 |
+| Peau, yeux, sourcils, cils | pack `makehuman_system_assets_cc0` | CC0 |
+| Relief musculaire, brillance | pack `skins02_cc0`, *Aksel skin* de Mindfront | CC0 |
+| Short | pack `pants03_ccby`, *Swimming trunks 01* de Mindfront (recoloré) | **CC BY 4.0** : garder le crédit affiché dans l'appli |
 
-Si WebGL n'est pas disponible, l'appli revient automatiquement à l'ancien mannequin vectoriel.
+Packs : <https://static.makehumancommunity.org/assets/assetpacks.html>
+
+## Reconstruire
+
+1. `pip install numpy pillow scipy numba trimesh embreex` et `npm install three@0.170.0 esbuild@0.24.0`
+2. Dans un dossier `mh/` : `3dobjs_base.obj`, `rigs_default.mhskel`, `rigs_default_weights.mhw`, `eyes_high-poly_high-poly.{obj,mhclo}`, `targets.npz`.
+   Dans un dossier `packs/` : chaque zip décompressé dans un sous-dossier à son nom.
+3. `python3 build_body.py mh packs sortie` : corps, masques musculaires, occlusion ambiante (lancer de rayons) et textures.
+4. `esbuild entry.js --bundle --minify --format=iife --target=es2018 --outfile=sortie/three.bundle.js`, puis copier `real3.js` dans `sortie`.
+5. `python3 patch_app.py ../../Muscu_maison.html sortie`
+
+`real3.js` contient les matériaux (lumière diffusée sous la peau, pores, muscles qui s'allument et se contractent), le studio,
+les poses (à partir de `AN.pose3`), les appuis au sol et la qualité adaptative. Sans WebGL, l'appli revient au mannequin vectoriel.
